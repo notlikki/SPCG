@@ -141,8 +141,11 @@ def verify_video(video_path: str, public_key_path: str = "keys/public_key.pem"):
     else:
         print("Video verification failed")
         print(f"  Reason: {report['failure_type']}")
-        print(f"  First mismatched frame: {report['first_mismatched_frame']}")
-        save_mismatch_overlay(video_path, report["first_mismatched_frame"])
+        if report["first_mismatched_frame"] is not None:
+            print(f"  First mismatched frame: {report['first_mismatched_frame']}")
+            save_mismatch_overlay(video_path, report["first_mismatched_frame"])
+        else:
+            print("  No mismatched frame (verification didn't reach comparison phase)")
 
     return report
 

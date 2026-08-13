@@ -966,6 +966,13 @@
                 } else if (data.status === 'ERROR') {
                     verifyBadge.className = "px-4 py-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center gap-2";
                     verifyText.textContent = "VERIFICATION ERROR";
+                } else if (data.details && data.details.failure_type === 'DIMENSIONS_CHANGED') {
+                    verifyBadge.className = "px-4 py-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center gap-2";
+                    verifyText.textContent = "IMAGE CROPPED OR RESIZED";
+                    if (data.details.tamper_map) {
+                        const filename = data.details.tamper_map.split(/[/\\]/).pop();
+                        resultImage.src = `/provenance/${filename}?t=${Date.now()}`;
+                    }
                 } else {
                     verifyBadge.className = "px-4 py-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 flex items-center justify-center gap-2";
 
@@ -978,8 +985,8 @@
                     // Specific Error Feedback Text
                     if (data.details && data.details.failure_type === 'SIGNATURE_MISMATCH') {
                         verifyText.textContent = "WRONG SIGNING KEY";
-                    } else if (data.details && data.details.failure_type === 'DIMENSIONS_CHANGED') {
-                        verifyText.textContent = "IMAGE CROPPED OR RESIZED";
+                    } else if (data.details && (data.details.failure_type === 'NO_VALID_PROVENANCE_FOUND' || data.details.failure_type === 'NO_PROVENANCE_FOUND')) {
+                        verifyText.textContent = "UNRELATED OR UNREGISTERED IMAGE";
                     } else if (data.details && data.details.tamper_map) {
                         verifyText.textContent = "VISUAL TAMPER DETECTED";
                     } else {

@@ -12,7 +12,7 @@ except ImportError:
     from video_utils import content_hash
 from PIL import Image, ImageOps
 
-MISMATCH_THRESHOLD = 22.0
+MISMATCH_THRESHOLD = 6.0
 
 def load_image_exif_safe(image_path):
     with Image.open(image_path) as img:
@@ -125,6 +125,9 @@ def verify_image(image_path: str, public_key_path: str = "keys/public_key.pem"):
             public_key.verify(signature, data_to_verify, ec.ECDSA(hashes.SHA256()))
             
             # Signature Valid -> Calculate Match Score
+            if "grid" not in prov_data:
+                continue
+
             GRID_ROWS, GRID_COLS = prov_data["grid"]
             stored_hashes = prov_data["hashes"]
             stored_means = prov_data.get("block_means")
@@ -155,6 +158,7 @@ def verify_image(image_path: str, public_key_path: str = "keys/public_key.pem"):
             # Temporary tamper map for this candidate
             temp_tamper_map = eval_image.copy()
             has_tamper = False
+            exact_match_count = 0
 
             for r in range(GRID_ROWS):
                 for c in range(GRID_COLS):
@@ -170,6 +174,7 @@ def verify_image(image_path: str, public_key_path: str = "keys/public_key.pem"):
                     is_match = False
                     if curr_hash == stored_hashes[idx]:
                         is_match = True
+                        exact_match_count += 1
                         print(f"Block {idx}: Hash match.")
                     elif stored_means is not None:
                         curr_mean = np.mean(block, axis=(0, 1))
@@ -243,7 +248,17 @@ def verify_image(image_path: str, public_key_path: str = "keys/public_key.pem"):
 
                     idx += 1
             
-            score = match_count / (GRID_ROWS * GRID_COLS)
+            total_blocks = GRID_ROWS * GRID_COLS
+            exact_match_rate = exact_match_count / total_blocks
+            
+            # Enforce exact match constraints only if dimensions have not changed
+            if not dim_changed:
+                if exact_match_rate < 0.70:
+                    if exact_match_rate < 0.15:
+                        raise ValueError("Extremely low exact hash match rate; rejecting candidate.")
+                    has_tamper = True
+
+            score = match_count / total_blocks
             
             if dim_changed and not has_tamper:
                 border_w = max(4, min(eval_h, eval_w) // 150)
